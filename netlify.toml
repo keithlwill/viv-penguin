@@ -1,0 +1,11 @@
+[build]
+  command = "npm run build"
+  publish = "build"
+
+[build.environment]
+  # Netlify sets CI=true, which makes Create React App fail on warnings.
+  # The only warnings are harmless source-map notices from antd.
+  CI = "false"
+  NODE_VERSION = "22"
+  # Set REACT_APP_API_URL to the Cloud Run URL in Netlify:
+  # Site configuration → Environment variables.
