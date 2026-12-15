@@ -5,6 +5,9 @@ export const MAX_GAP_MS = 60 * 60 * 1000;
 
 const timeOf = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
+// "Keith", "keith" and " Kei th " count as the same person.
+export const nameKey = (name) => String(name).toLowerCase().replace(/\s+/g, '');
+
 const sameLocalDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 
 // Collapse back-to-back thoughts from the same person into one row.
@@ -17,7 +20,7 @@ export function groupThoughts(thoughts) {
         const prev = groups[groups.length - 1];
         if (
             prev &&
-            prev.name === t.name &&
+            nameKey(prev.name) === nameKey(t.name) &&
             new Date(prev.first) - new Date(t.time) <= MAX_GAP_MS &&
             sameLocalDay(prev.first, t.time)
         ) {

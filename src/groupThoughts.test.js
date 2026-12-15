@@ -13,6 +13,11 @@ test('X X Y Y Y X X Z -> 2X 3Y 2X 1Z', () => {
     expect(summary(groupThoughts(build(pairs)))).toEqual(['2X', '3Y', '2X', '1Z']);
 });
 
+test('matches names ignoring capitals and spaces', () => {
+    const groups = groupThoughts(build([['Keith', 0], ['keith', 1], [' KEI th ', 2], ['Mom', 3]]));
+    expect(groups.map(g => g.count).reverse()).toEqual([3, 1]);
+});
+
 test('breaks a run after more than an hour between thoughts', () => {
     const groups = groupThoughts(build([['X', 0], ['X', 30], ['X', 91], ['X', 100]]));
     expect(summary(groups)).toEqual(['2X', '2X']);

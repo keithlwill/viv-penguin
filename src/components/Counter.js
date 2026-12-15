@@ -27,12 +27,9 @@ class Counter extends React.Component {
     name = null;
 
     async componentDidMount() {
-        this.name = localStorage.getItem('name');
-        if (!this.name) {
-            this.name = null;
-            this.setState({showModal: true});
-        }
-        else {
+        // Names last for this browser session only; we ask on the first click.
+        this.name = sessionStorage.getItem('name');
+        if (this.name) {
             this.setState({name: this.name});
         }
 
@@ -59,9 +56,13 @@ class Counter extends React.Component {
     }
 
     handleOk = () => {
-        this.name = this.state.name
-        this.setState({showModal: false});
-        localStorage.setItem('name', this.name);
+        const name = (this.state.name || '').trim();
+        if (!name) return;
+        this.name = name;
+        sessionStorage.setItem('name', name);
+        this.setState({name, showModal: false});
+        // The click that opened this box counts too.
+        this.update();
     }
 
     // One page of thoughts, newest first. Pass the _id of the oldest
@@ -91,11 +92,17 @@ class Counter extends React.Component {
             this.setState({showModal: true});
             return;
         }
+        if (this.state.loading) return;
         this.setState({loading: true});
-        await axios.post(url + '/count');
-        await axios.post(url + '/thoughts', {
-            name: this.name
-        });
+        try {
+            // Saving the thought is also what bumps the total.
+            await axios.post(url + '/thoughts', {
+                name: this.name
+            });
+        } catch (err) {
+            // 429 = clicked again within a second; just ignore that click.
+            if (err.response?.status !== 429) console.error(err);
+        }
         const res = await this.getCount();
         const thoughts = await this.getThoughts();
         this.setState({thoughts: thoughts, hasMore: thoughts.length === PAGE_SIZE, count: res, loading: false});
@@ -149,6 +156,9 @@ class Counter extends React.Component {
                     <Input onChange = {(e) => {
                             this.setState({name: e.target.value});
                         }}
+                        onPressEnter = {this.handleOk}
+                        autoFocus
+                        maxLength = {100}
                         value = {this.state.name}
                     >
                     </Input>
