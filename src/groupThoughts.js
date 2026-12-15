@@ -3,6 +3,8 @@
 // thoughts, or when the date changes.
 export const MAX_GAP_MS = 60 * 60 * 1000;
 
+const timeOf = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
 const sameLocalDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 
 // Collapse back-to-back thoughts from the same person into one row.
@@ -28,15 +30,18 @@ export function groupThoughts(thoughts) {
     return groups;
 }
 
-//   1:  "Keith thought about Viviana on 3/21/2022 at 11:28:39 PM"
-//   5:  "Keith thought about Viviana 5 times between 11:02:10 PM and 11:28:39 PM on 3/21/2022"
+//   1:  "Keith thought about Viviana on 3/21/2022 at 11:28 PM"
+//   5:  "Keith thought about Viviana 5 times between 11:02 PM and 11:28 PM on 3/21/2022"
 export function describeGroup(group) {
     const last = new Date(group.last);
     const day = last.toLocaleDateString();
     if (group.count === 1) {
-        return `${group.name} thought about Viviana on ${day} at ${last.toLocaleTimeString()}`;
+        return `${group.name} thought about Viviana on ${day} at ${timeOf(last)}`;
     }
-    const first = new Date(group.first);
-    return `${group.name} thought about Viviana ${group.count} times between ` +
-        `${first.toLocaleTimeString()} and ${last.toLocaleTimeString()} on ${day}`;
+    const from = timeOf(new Date(group.first));
+    const to = timeOf(last);
+    if (from === to) {
+        return `${group.name} thought about Viviana ${group.count} times on ${day} at ${to}`;
+    }
+    return `${group.name} thought about Viviana ${group.count} times between ${from} and ${to} on ${day}`;
 }

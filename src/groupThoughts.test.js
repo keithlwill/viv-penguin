@@ -29,7 +29,9 @@ test('breaks a run at midnight', () => {
 
 test('wording', () => {
     const [one] = groupThoughts(build([['Mom', 0]]));
-    expect(describeGroup(one)).toMatch(/^Mom thought about Viviana on \S+ at .+$/);
+    expect(describeGroup(one)).toMatch(/^Mom thought about Viviana on \S+ at 8:00 PM$/);
     const [many] = groupThoughts(build([['X', 0], ['X', 26]]));
-    expect(describeGroup(many)).toMatch(/^X thought about Viviana 2 times between 8:00:00 PM and 8:26:00 PM on \S+$/);
+    expect(describeGroup(many)).toMatch(/^X thought about Viviana 2 times between 8:00 PM and 8:26 PM on \S+$/);
+    const [burst] = groupThoughts(build([['X', 0], ['X', 0.2], ['X', 0.5]]));
+    expect(describeGroup(burst)).toMatch(/^X thought about Viviana 3 times on \S+ at 8:00 PM$/);
 });
