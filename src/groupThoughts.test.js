@@ -1,22 +1,35 @@
 import { groupThoughts, describeGroup } from './groupThoughts';
 
-const t = (id, name, time) => ({ _id: id, name, time });
+// Build newest-first thoughts from [name, minutesAfterStart] pairs (given oldest-first).
+const build = (pairs, start = new Date(2022, 2, 21, 20, 0, 0)) =>
+    pairs
+        .map(([name, min], i) => ({ _id: String(i), name, time: new Date(start.getTime() + min * 60000).toISOString() }))
+        .reverse();
 
-test('collapses back-to-back thoughts by the same person', () => {
-    const groups = groupThoughts([
-        t('5', 'Keith', '2022-03-21T23:05:00Z'),
-        t('4', 'Keith', '2022-03-21T23:04:00Z'),
-        t('3', 'Keith', '2022-03-21T23:03:00Z'),
-        t('2', 'Mom', '2022-03-21T23:02:00Z'),
-        t('1', 'Keith', '2022-03-21T23:01:00Z'),
-    ]);
-    expect(groups.map(g => [g.name, g.count])).toEqual([['Keith', 3], ['Mom', 1], ['Keith', 1]]);
-    expect(groups[0].last).toBe('2022-03-21T23:05:00Z');
+const summary = (groups) => groups.map(g => `${g.count}${g.name}`).reverse();
+
+test('X X Y Y Y X X Z -> 2X 3Y 2X 1Z', () => {
+    const pairs = ['X', 'X', 'Y', 'Y', 'Y', 'X', 'X', 'Z'].map((n, i) => [n, i]);
+    expect(summary(groupThoughts(build(pairs)))).toEqual(['2X', '3Y', '2X', '1Z']);
+});
+
+test('breaks a run after more than an hour between thoughts', () => {
+    const groups = groupThoughts(build([['X', 0], ['X', 30], ['X', 91], ['X', 100]]));
+    expect(summary(groups)).toEqual(['2X', '2X']);
+});
+
+test('exactly an hour apart stays together', () => {
+    expect(summary(groupThoughts(build([['X', 0], ['X', 60]])))).toEqual(['2X']);
+});
+
+test('breaks a run at midnight', () => {
+    const start = new Date(2022, 2, 21, 23, 50, 0);
+    expect(summary(groupThoughts(build([['X', 0], ['X', 5], ['X', 15]], start)))).toEqual(['2X', '1X']);
 });
 
 test('wording', () => {
-    const one = describeGroup({ name: 'Mom', count: 1, last: '2022-03-21T23:02:00Z' });
-    expect(one).toMatch(/^Mom thought about Viviana on .+ at .+$/);
-    const many = describeGroup({ name: 'Keith', count: 3, last: '2022-03-21T23:05:00Z' });
-    expect(many).toMatch(/^Keith thought about Viviana 3 times · most recently on .+ at .+$/);
+    const [one] = groupThoughts(build([['Mom', 0]]));
+    expect(describeGroup(one)).toMatch(/^Mom thought about Viviana on \S+ at .+$/);
+    const [many] = groupThoughts(build([['X', 0], ['X', 26]]));
+    expect(describeGroup(many)).toMatch(/^X thought about Viviana 2 times between 8:00:00 PM and 8:26:00 PM on \S+$/);
 });
